@@ -5,6 +5,7 @@ import express, {
 } from "express";
 import orderRoutes from "./routes/orders.route.js";
 import productRoutes from "./routes/products.route.js";
+import categoriesRoutes from "./routes/category.route.js";
 
 const app = express();
 app.use(express.json());
@@ -22,10 +23,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 app.use("/orders", orderRoutes);
 app.use("/products", productRoutes);
-
-app.get("/", (req: Request, res: Response) => {
-  res.json({ message: "Hello World!" });
-});
+app.use("/category", categoriesRoutes);
 
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`);

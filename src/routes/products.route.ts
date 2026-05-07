@@ -1,28 +1,44 @@
+import { ProductsController } from "../controllers/products.controller.js";
 import { Router } from "express";
-import { type Request, type Response } from "express";
+import { validateData } from "../middlewares/validateData.js";
+import { paginationSchema } from "../schemas/pagination.schema.js";
+import {
+  createProductSchema,
+  productParamsSchema,
+  productQueryPaginationSchema,
+  updateProductSchema,
+} from "../schemas/product.schema.js";
 
 const router = Router();
 
-router.get("/", (req: Request, res: Response) => {
-  if (req.query.category) {
-    const category = req.query.category;
-    return res.json({
-      message: `retorna os produtos da categoria ${category}`,
-    });
-  }
-  res.json({ message: "retorna todos os produtos" });
-});
+const productsController = new ProductsController();
 
-router.get("/:id", (req: Request, res: Response) => {
-  const { id } = req.params;
+router.get(
+  "/",
+  validateData(productQueryPaginationSchema, "query"),
+  productsController.findAll,
+);
+router.get(
+  "/:id",
+  validateData(productParamsSchema, "params"),
+  productsController.findById,
+);
+router.post(
+  "/",
+  validateData(createProductSchema, "body"),
+  productsController.create,
+);
+router.put(
+  "/:id",
+  validateData(productParamsSchema, "params"),
+  validateData(updateProductSchema, "body"),
+  productsController.update,
+);
 
-  const parsedId = Number(id);
-
-  if (!Number.isInteger(parsedId) || parsedId <= 0) {
-    return res.status(400).json({ message: "ID inválido" });
-  }
-
-  res.json({ message: `retorna o produto com id ${id}` });
-});
+router.delete(
+  "/:id",
+  validateData(productParamsSchema, "params"),
+  productsController.delete,
+);
 
 export default router;

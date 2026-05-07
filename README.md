@@ -1,172 +1,73 @@
-# 🎯 Atividade Prática: Roteamento REST com Express e TypeScript
+# 🚀 Atividade Prática: Estruturação, Controladores e Validação com Zod 🎯
 
-## 📌 Objetivo
+## 🎯 Objetivo
 
-Configurar os endpoints para as rotas de **Produtos** e **Pedidos**, praticando a semântica REST e a captura de informações enviadas pelo cliente.
-
----
-
-## 🛠️ 1. Roteamento de Produtos (`/products`)
-
-Implemente os endpoints básicos para gerenciar o catálogo.  
-O foco aqui é a **leitura de dados**.
-
-### 📋 Listagem Geral (GET)
-
-Crie a rota:
-
-GET /products
-
-Ela deve ser capaz de receber uma **Query String** chamada `category` para filtrar os resultados.
-
-**Exemplo:**
-GET /products?category=eletronicos
+Aplicar a separação de responsabilidades criando rotas, controladores e esquemas de validação (com a biblioteca Zod) para as entidades de Categorias e Produtos, garantindo que nossa API seja robusta, organizada e não processe dados "sujos".
 
 ---
 
-### 🔍 Consulta Específica (GET)
+## 🛠️ 1. Consolidando Categorias (`/category`)
 
-Crie a rota:
+Com base na estrutura de código vista em aula, complete e teste o fluxo de categorias:
 
-GET /products/:id
+### Paginação Segura (`GET`)
 
-- Utilize **Params** para identificar qual produto o usuário deseja visualizar.
+Na rota `GET /category`, utilize o `categoryQueryPaginationSchema`. O controller deve ler a Query String (`req.query`), validar com o Zod e garantir que os valores de `page` e `size` sejam números válidos.
 
-**Regra:**
+### Validação de ID (`GET`, `PUT`, `DELETE`)
 
-- Se o ID for um número negativo, retorne:
-  400 (Bad Request)
+Nas rotas que recebem um `/:id`, certifique-se de que o `categoryParamsSchema` seja utilizado para validar se o ID passado nos parâmetros da URL (`req.params`) é um UUID autêntico antes de prosseguir com qualquer lógica. Retorne **400 (Bad Request)** em caso de falha.
 
----
+### Criação Estrita (`POST`)
 
-## 🛒 2. Fluxo de Pedidos (`/orders`)
-
-Implemente os endpoints para simular a criação e atualização de uma compra.  
-O foco aqui é o **recebimento de dados**.
-
-### ➕ Criação de Pedido (POST)
-
-Crie a rota:
-
-POST /orders
-
-O servidor deve ler o JSON enviado no **Body da requisição**, contendo:
-
-- nome do cliente
-- lista de IDs dos produtos
-
-**Resposta:**
-
-- Retorne status:
-  201 (Created)
-- Retorne o objeto recebido para confirmar a criação
+A rota `POST /category` utiliza o `createCategorySchema`. Tente enviar no Body um JSON com o campo `name` contendo apenas 2 letras. O sistema deve barrar a requisição e retornar exatamente o erro mapeado no Zod.
 
 ---
 
-### 🔄 Atualização de Status (PATCH)
+## 📦 2. Fluxo de Produtos (`/products`)
 
-Crie a rota:
+Agora é com você! Construa do zero a estrutura completa (Router, Controller e Schema) para o gerenciamento de produtos:
 
-PATCH /orders/:id
+### Schema de Validação (Zod)
 
-- Utilize **Params** para o ID do pedido
-- Utilize o **Body** para receber o novo status
+Crie um arquivo `product.schema.ts`. O esquema de criação de produto deve exigir:
 
-**Exemplo de body:**
-{
-"status": "pago"
-}
+- `name` (string, mínimo de 3 caracteres)
+- `price` (number, deve ser positivo)
+- `categoryId` (string, deve ser um UUID válido)
 
----
+### Criação de Produto (`POST`)
 
-### ❌ Cancelamento (DELETE)
+Implemente a rota `POST /products`. O controller deve extrair o `req.body`, passar pelo schema do Zod com `.safeParse()` e retornar **201 (Created)** em caso de sucesso.
 
-Crie a rota:
+### Listagem e Filtros (`GET`)
 
-DELETE /orders/:id
+Implemente a rota `GET /products`. Permita que o usuário filtre os produtos por categoria usando a Query String `?category=id_da_categoria`. O controller deve extrair essa query e utilizá-la na resposta.
 
-- Retorne apenas:
-  204 (No Content)
+### Deleção Segura (`DELETE`)
 
----
-
-## 🔥 Seção Desafio: Middlewares e Logs
-
-### 📌 Logger Simples
-
-Crie um middleware que exiba no terminal:
-
-[DATA] MÉTODO /URL
+Implemente a rota `DELETE /products/:id`. Use um schema de parâmetros (semelhante ao de categorias) para validar o ID na URL. Retorne o status **204 (No Content)** após a "exclusão".
 
 ---
 
-### ⚠️ Validação de Body
+## 🔥 Seção Desafio: Middleware de Validação
 
-No POST /orders:
-
-- Se o corpo da requisição estiver vazio:
-  - Retorne erro:
-    400 (Bad Request)
-- Não processe nenhuma lógica
-
----
-
-### 🧩 Separar por Routers
-
-Utilize:
-
-express.Router()
-
-Para manter o código organizado:
-
-- Um arquivo para produtos
-- Um arquivo para pedidos
+**Reaproveitamento de Código:** Você notou que em todo método do Controller fazemos `schema.safeParse(...)` e checamos o `result.success`? Crie um Middleware (ex: `validateData.ts`) que receba um schema do Zod como argumento. Ele deve interceptar a requisição, validar os dados e, se houver erro, devolver o status **400** antes mesmo da requisição chegar no Controller! O código dos Controllers ficará incrivelmente limpo.
 
 ---
 
 ## ✅ Critérios para a Entrega
 
-### 🔹 Semântica REST
-
-Utilizar os verbos corretos:
-
-- GET → buscar
-- POST → criar
-- PATCH → editar
-- DELETE → remover
-
----
-
-### 🔹 Tipagem TypeScript
-
-Definir os tipos básicos:
-
-- Request
-- Response
-- NextFunction
-
----
-
-### 🔹 Uso de Status Codes
-
-Demonstrar o uso correto de:
-
-res.status()
+| Critério | Descrição |
+|---|---|
+| **Organização** | O código deve estar rigidamente separado em camadas lógicas: rotas (routers), controladores (controllers) e validações (schemas). |
+| **Validação Total** | Nenhuma requisição (POST ou PUT) deve conseguir passar dados inválidos para as respostas. O Zod deve atuar como o porteiro da API. |
+| **Semântica REST e Status Codes** | Utilizar os verbos corretos (GET, POST, PUT, DELETE) e demonstrar o domínio dos retornos HTTP usando `res.status()` corretamente (200, 201, 204 para sucessos; 400 para erros de validação). |
 
 ---
 
 ## 💡 Dica para a Aula
 
-"Lembrem-se, no REST, o endpoint (a URL) diz o que estamos acessando, e o verbo (GET, POST, etc.) diz o que estamos fazendo com aquilo. Se você quer deletar, use DELETE; se quer apenas ler, use GET!"
-
----
-
-"Diferente de frameworks como o Spring Boot, no Express você não declara a query string na definição da rota.
-
-Errado:
-router.get('/products?category') ❌
-
-Certo:
-router.get('/products') ✅
-
-O Express é inteligente: ele foca apenas no caminho (path). Qualquer coisa que vier depois da ? na URL será automaticamente 'empurrada' para dentro do objeto req.query. Se o cliente enviar, está lá; se não enviar, o objeto vem vazio."
+> *"Controllers limpos são o coração de uma boa arquitetura de software! Reparem que o nosso arquivo de rotas (category.router.ts) não tem nenhuma regra de validação de dados, ele apenas funciona como uma placa de trânsito apontando o caminho.*
+>
+> *Quem atende a requisição é o Controller. E com o Zod, o nosso Controller não precisa gastar 10 linhas de `if/else` para checar se uma string está vazia ou se um número é negativo: o método `.safeParse()` faz todo esse 'trabalho sujo' pra gente de uma vez só!"*
