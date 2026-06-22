@@ -1,43 +1,20 @@
-import { validateData } from "../middlewares/validateData.js";
 import { Router } from "express";
 import { CategoryController } from "../controllers/category.controller.js";
 
-import {
-  categoryQueryPaginationSchema,
-  createCategorySchema,
-  updateCategorySchema,
-  categoryParamsSchema,
-} from "../schemas/category.schema.js";
+import { CategoryPgRepository } from "../repositories/pg/category.repository.js";
+import { pool } from "../../database/connection.js";
+import { CategoryService } from "../services/category.services.js";
+import { authMiddleware, authorize } from "../middlewares/auth.middleware.js";
 
 const router = Router();
+const categoryRepository = new CategoryPgRepository(pool);
+const categoryService = new CategoryService(categoryRepository);
+const categoryController = new CategoryController(categoryService);
 
-const categoryController = new CategoryController();
-
-router.get(
-  "/",
-  validateData(categoryQueryPaginationSchema, "query"),
-  categoryController.findAll,
-);
-router.get(
-  "/:id",
-  validateData(categoryParamsSchema, "params"),
-  categoryController.findById,
-);
-router.post(
-  "/",
-  validateData(createCategorySchema, "body"),
-  categoryController.create,
-);
-router.put(
-  "/:id",
-  validateData(categoryParamsSchema, "params"),
-  validateData(updateCategorySchema, "body"),
-  categoryController.update,
-);
-router.delete(
-  "/:id",
-  validateData(categoryParamsSchema, "params"),
-  categoryController.delete,
-);
+router.get("/", (req, res) => categoryController.findAll(req, res));
+router.get("/:id", (req, res) => categoryController.findById(req, res));
+router.post("/", authMiddleware, authorize("admin"), (req, res) => categoryController.create(req, res));
+router.put("/:id", authMiddleware, authorize("admin"), (req, res) => categoryController.update(req, res));
+router.delete("/:id", authMiddleware, authorize("admin"), (req, res) => categoryController.delete(req, res));
 
 export default router;

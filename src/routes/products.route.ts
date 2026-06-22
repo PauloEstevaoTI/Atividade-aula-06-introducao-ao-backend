@@ -1,44 +1,23 @@
-import { ProductsController } from "../controllers/products.controller.js";
 import { Router } from "express";
-import { validateData } from "../middlewares/validateData.js";
-import { paginationSchema } from "../schemas/pagination.schema.js";
-import {
-  createProductSchema,
-  productParamsSchema,
-  productQueryPaginationSchema,
-  updateProductSchema,
-} from "../schemas/product.schema.js";
+
+import { pool } from "../../database/connection.js";
+
+import { ProductPgRepository } from "../repositories/pg/product.repository.js";
+import { ProductsController } from "../controllers/products.controller.js";
+import { ProductService } from "../services/product.services.js";
+import { CategoryPgRepository } from "../repositories/pg/category.repository.js";
+import { authMiddleware, authorize } from "../middlewares/auth.middleware.js";
 
 const router = Router();
+const productRepository = new ProductPgRepository(pool);
+const categoryRepository = new CategoryPgRepository(pool);
+const productService = new ProductService(productRepository, categoryRepository);
+const productController = new ProductsController(productService);
 
-const productsController = new ProductsController();
+router.get("/", (req, res) => productController.findAll(req, res));
+router.get("/:id", (req, res) => productController.findById(req, res));
+router.post("/", authMiddleware, authorize("admin"), (req, res) => productController.create(req, res));
+router.put("/:id", authMiddleware, authorize("admin"), (req, res) => productController.update(req, res));
+router.delete("/:id", authMiddleware, authorize("admin"), (req, res) => productController.delete(req, res));
 
-router.get(
-  "/",
-  validateData(productQueryPaginationSchema, "query"),
-  productsController.findAll,
-);
-router.get(
-  "/:id",
-  validateData(productParamsSchema, "params"),
-  productsController.findById,
-);
-router.post(
-  "/",
-  validateData(createProductSchema, "body"),
-  productsController.create,
-);
-router.put(
-  "/:id",
-  validateData(productParamsSchema, "params"),
-  validateData(updateProductSchema, "body"),
-  productsController.update,
-);
-
-router.delete(
-  "/:id",
-  validateData(productParamsSchema, "params"),
-  productsController.delete,
-);
-
-export default router;
+export { router as productRouter };

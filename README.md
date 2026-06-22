@@ -1,73 +1,21 @@
-# 🚀 Atividade Prática: Estruturação, Controladores e Validação com Zod 🎯
+# Atividade Prática: CRUD de Products e Categories com Repository, Service e Controller
 
-## 🎯 Objetivo
+Nas últimas aulas construímos juntos a base da nossa API de e-commerce. Aprendemos a separar responsabilidades em camadas, criar entities ricas, DTOs, middlewares e autenticação com JWT. Agora é a sua vez de aplicar tudo isso de forma independente.
 
-Aplicar a separação de responsabilidades criando rotas, controladores e esquemas de validação (com a biblioteca Zod) para as entidades de Categorias e Produtos, garantindo que nossa API seja robusta, organizada e não processe dados "sujos".
+Você deve construir o CRUD completo de Products e Categories seguindo a arquitetura que desenvolvemos em aula. Toda a lógica deve estar distribuída corretamente entre as camadas de Repository, Service e Controller.
 
----
+Implemente o repositório de Categories com os métodos createCategory, getAllCategories com paginação, getCategoryById, updateCategory e deleteCategory. Todos os métodos devem retornar a entity correta ou null quando o registro não for encontrado. O getAllCategories deve aceitar page e size como parâmetros e aplicar LIMIT e OFFSET na query.
 
-## 🛠️ 1. Consolidando Categorias (`/category`)
+Implemente o repositório de Products com os métodos createProduct, getAllProducts com paginação, getProductById, updateProduct e deleteProduct. O createProduct deve receber uma entity Product já construída e persistir seus dados no banco. Os métodos de busca devem retornar os dados do produto incluindo o categoryId para referência da categoria.
 
-Com base na estrutura de código vista em aula, complete e teste o fluxo de categorias:
+Implemente o CategoryService com os métodos getAll, getById, create, update e delete. O método create deve utilizar o Category.create da entity para garantir as regras de negócio antes de chamar o repository. O método update deve buscar a category existente, chamar o rename da entity com o novo nome e passar a entity atualizada para o repository. O método delete deve verificar se a categoria existe antes de deletar e lançar um erro caso não encontre.
 
-### Paginação Segura (`GET`)
+Implemente o ProductService com os métodos getAll, getById, create, update e delete. O método create deve verificar se a categoria informada existe antes de criar o produto, utilizando o CategoryRepository para essa validação. O método update deve verificar se o produto existe e, caso o categoryId seja alterado, verificar também se a nova categoria existe.
 
-Na rota `GET /category`, utilize o `categoryQueryPaginationSchema`. O controller deve ler a Query String (`req.query`), validar com o Zod e garantir que os valores de `page` e `size` sejam números válidos.
+Implemente o CategoryController e o ProductController recebendo apenas o Service como dependência via construtor. Cada método do controller deve validar os dados de entrada utilizando os schemas do Zod antes de chamar o service. Os parâmetros de rota devem ser validados com um schema de params. Os parâmetros de paginação devem ser validados com um schema de query. O corpo da requisição deve ser validado com um schema de criação ou atualização. Nenhum controller deve conter lógica de negócio — apenas validação de formato e tradução entre HTTP e service.
 
-### Validação de ID (`GET`, `PUT`, `DELETE`)
+Configure as rotas de categories e products separando claramente as rotas públicas das rotas protegidas. As rotas GET devem ser públicas e acessíveis sem autenticação. As rotas POST, PUT e DELETE devem exigir autenticação via authMiddleware e autorização com a role admin via authorize. O loggerMiddleware deve ser aplicado globalmente.
 
-Nas rotas que recebem um `/:id`, certifique-se de que o `categoryParamsSchema` seja utilizado para validar se o ID passado nos parâmetros da URL (`req.params`) é um UUID autêntico antes de prosseguir com qualquer lógica. Retorne **400 (Bad Request)** em caso de falha.
+Crie os DTOs de entrada e saída para Categories e Products utilizando o padrão de classes com método estático create, conforme visto em aula. O ProductResponseDto deve incluir os campos id, name, price, stock e categoryId. O ProductListDto deve encapsular o array de produtos junto com page e size.
 
-### Criação Estrita (`POST`)
-
-A rota `POST /category` utiliza o `createCategorySchema`. Tente enviar no Body um JSON com o campo `name` contendo apenas 2 letras. O sistema deve barrar a requisição e retornar exatamente o erro mapeado no Zod.
-
----
-
-## 📦 2. Fluxo de Produtos (`/products`)
-
-Agora é com você! Construa do zero a estrutura completa (Router, Controller e Schema) para o gerenciamento de produtos:
-
-### Schema de Validação (Zod)
-
-Crie um arquivo `product.schema.ts`. O esquema de criação de produto deve exigir:
-
-- `name` (string, mínimo de 3 caracteres)
-- `price` (number, deve ser positivo)
-- `categoryId` (string, deve ser um UUID válido)
-
-### Criação de Produto (`POST`)
-
-Implemente a rota `POST /products`. O controller deve extrair o `req.body`, passar pelo schema do Zod com `.safeParse()` e retornar **201 (Created)** em caso de sucesso.
-
-### Listagem e Filtros (`GET`)
-
-Implemente a rota `GET /products`. Permita que o usuário filtre os produtos por categoria usando a Query String `?category=id_da_categoria`. O controller deve extrair essa query e utilizá-la na resposta.
-
-### Deleção Segura (`DELETE`)
-
-Implemente a rota `DELETE /products/:id`. Use um schema de parâmetros (semelhante ao de categorias) para validar o ID na URL. Retorne o status **204 (No Content)** após a "exclusão".
-
----
-
-## 🔥 Seção Desafio: Middleware de Validação
-
-**Reaproveitamento de Código:** Você notou que em todo método do Controller fazemos `schema.safeParse(...)` e checamos o `result.success`? Crie um Middleware (ex: `validateData.ts`) que receba um schema do Zod como argumento. Ele deve interceptar a requisição, validar os dados e, se houver erro, devolver o status **400** antes mesmo da requisição chegar no Controller! O código dos Controllers ficará incrivelmente limpo.
-
----
-
-## ✅ Critérios para a Entrega
-
-| Critério | Descrição |
-|---|---|
-| **Organização** | O código deve estar rigidamente separado em camadas lógicas: rotas (routers), controladores (controllers) e validações (schemas). |
-| **Validação Total** | Nenhuma requisição (POST ou PUT) deve conseguir passar dados inválidos para as respostas. O Zod deve atuar como o porteiro da API. |
-| **Semântica REST e Status Codes** | Utilizar os verbos corretos (GET, POST, PUT, DELETE) e demonstrar o domínio dos retornos HTTP usando `res.status()` corretamente (200, 201, 204 para sucessos; 400 para erros de validação). |
-
----
-
-## 💡 Dica para a Aula
-
-> *"Controllers limpos são o coração de uma boa arquitetura de software! Reparem que o nosso arquivo de rotas (category.router.ts) não tem nenhuma regra de validação de dados, ele apenas funciona como uma placa de trânsito apontando o caminho.*
->
-> *Quem atende a requisição é o Controller. E com o Zod, o nosso Controller não precisa gastar 10 linhas de `if/else` para checar se uma string está vazia ou se um número é negativo: o método `.safeParse()` faz todo esse 'trabalho sujo' pra gente de uma vez só!"*
+A lógica de negócio não deve aparecer em nenhum controller. Nenhum repository deve tomar decisão de negócio. As entities devem ser construídas exclusivamente via Category.create ou Product.create nos services. O rename da entity Category deve ser utilizado no fluxo de atualização. Rotas de escrita devem retornar 401 sem token e 403 com token de role incorreta. O servidor não deve quebrar em nenhum cenário de erro previsível — o errorMiddleware deve capturar e responder adequadamente.
